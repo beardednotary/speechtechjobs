@@ -36,6 +36,12 @@ function escapeHtml(s) {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// Brevo IDs must be sent as numbers. Accept "3", " 3 " or "#3" (as the Brevo UI shows it).
+function brevoId(name) {
+  const m = /^\s*#?\s*(\d+)\s*$/.exec(String(process.env[name] || ''));
+  return m ? Number(m[1]) : null;
+}
+
 function reply(res, status, success, message) {
   res.setHeader('Cache-Control', 'no-store');
   return res.status(status).json({ success, message });
@@ -74,6 +80,18 @@ module.exports = async function handler(req, res) {
     console.error('subscribe: missing env vars:', missing.join(', '));
     return reply(res, 500, false, 'Signup is temporarily unavailable. Please try again later.');
   }
+  const ids = {
+    newsletterList: brevoId('BREVO_NEWSLETTER_LIST_ID'),
+    doiTemplate: brevoId('BREVO_DOI_TEMPLATE_ID'),
+    employerList: brevoId('BREVO_EMPLOYER_LIST_ID'),
+  };
+  const badIds = ['BREVO_NEWSLETTER_LIST_ID', 'BREVO_DOI_TEMPLATE_ID', 'BREVO_EMPLOYER_LIST_ID']
+    .filter((k) => brevoId(k) === null)
+    .map((k) => `${k}=${JSON.stringify(process.env[k])}`);
+  if (badIds.length) {
+    console.error('subscribe: these env vars must be plain numbers (e.g. 3):', badIds.join(', '));
+    return reply(res, 500, false, 'Signup is temporarily unavailable. Please try again later.');
+  }
 
   const origin = req.headers.origin;
   if (origin && !list(process.env.ALLOWED_ORIGINS, 'https://speechtechjobs.com').includes(origin)) {
@@ -105,8 +123,8 @@ module.exports = async function handler(req, res) {
     if (kind === 'newsletter') {
       const r = await brevo('/contacts/doubleOptinConfirmation', {
         email,
-        includeListIds: [Number(process.env.BREVO_NEWSLETTER_LIST_ID)],
-        templateId: Number(process.env.BREVO_DOI_TEMPLATE_ID),
+        includeListIds: [ids.newsletterList],
+        templateId: ids.doiTemplate,
         redirectionUrl: process.env.BREVO_DOI_REDIRECT_URL || 'https://speechtechjobs.com/thanks-newsletter',
       });
       if (!r.ok) {
@@ -121,7 +139,7 @@ module.exports = async function handler(req, res) {
     const focus = clean(b.focus, 200);
     const message = clean(b.message, 1000);
     const summary = [company && `Company: ${company}`, focus && `Focus: ${focus}`, message].filter(Boolean).join(' | ');
-    const contact = { email, listIds: [Number(process.env.BREVO_EMPLOYER_LIST_ID)], updateEnabled: true };
+    const contact = { email, listIds: [ids.employerList], updateEnabled: true };
     let r = await brevo('/contacts', summary ? { ...contact, attributes: { OPTIONAL_MESSAGE: summary } } : contact);
     if (!r.ok && summary && r.status === 400) {
       // The attribute may not exist in this Brevo account; keep the lead anyway.
