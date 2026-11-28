@@ -132,7 +132,7 @@
 
             <!-- Field names match the Brevo "employer inquiry" form exactly:
                  COMPANY:name, EMAIL, COMPANY:industry (all required), OPTIONAL_MESSAGE. -->
-            <form action="https://a51e606b.sibforms.com/v2/serve/MUIFADEYlDu1nnAbZHkztNx3PqOU07PxjNT1kj3arMW5jhsLsTBAGZC14DY4kgHnyJGu8LWo8YbrsqLj7GUzYp0uEhuRQlYbNQggBXTfdZRtZCYbMX2ZVlNpNG7V64lEezb31IHn4ZsnP3hoyqLwDP7-dFX6-5fEq3DjY-H3o-fjzC5Wr0sPG5JjVqT_eE-sKEnPVKe7p6SBzgKe" method="POST">
+            <form data-signup="employer" action="/api/subscribe" method="POST">
                 <div style="margin-bottom: 20px;">
                     <label style="font-size: 12px; font-weight: 700; text-transform: uppercase;">Company</label>
                     <input type="text" name="COMPANY:name" maxlength="200" placeholder="e.g. Together AI" required>
@@ -168,34 +168,8 @@
         © 2026 SpeechTechJobs. Built for the Speech AI Community.
     </footer>
 
-<!-- brevo-ajax -->
-<script>
-(function () {
-  document.querySelectorAll('form[action*="sibforms.com"]').forEach(function (f) {
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var btn = f.querySelector('[type="submit"]');
-      var label = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
-      function done(ok, msg) {
-        if (ok) {
-          gtag('event', 'sign_up', { method: 'newsletter_or_lead_form' });
-          var to = f.getAttribute('data-redirect');
-          if (to) { window.location.href = to; return; }
-          f.innerHTML = '<p style="margin:0;font-weight:600;">Thanks — we’ll be in touch by email.</p>';
-        } else {
-          if (btn) { btn.disabled = false; btn.textContent = label; }
-          window.alert(msg || 'Something went wrong. Please try again.');
-        }
-      }
-      fetch(f.action, { method: 'POST', body: new FormData(f) })
-        .then(function (r) { return r.json().catch(function () { return { success: true }; }); })
-        .then(function (d) { done(!d || d.success !== false, d && d.message); })
-        .catch(function () { done(true); });
-    });
-  });
-})();
-</script>
+<!-- signup: Turnstile + /api/subscribe -->
+<script src="/signup.js" defer></script>
 <!-- outbound-click-tracking -->
 <script>
 (function () {

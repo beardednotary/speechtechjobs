@@ -117,7 +117,7 @@
                 <h2>Get the kit</h2>
                 <p>Enter your email and the download link is on the next page. You'll also get the
                 weekly Speech AI jobs digest &mdash; one email a week, unsubscribe anytime.</p>
-                <form class="lead-form" data-redirect="/speech-ai-starter-kit-download" method="POST" action="https://a51e606b.sibforms.com/serve/MUIFAKRnOEm46OmYomYR54mHHLs4l3bz6eYFF9Nsy5WWwVByxmakPaVmdlIlqjMNxrfUgYTo-v8bjxV3Y6Jz9mZFEhNtMy6NPhfzcmTUAVYKg-3UNpcXIldnUhTZt8xV4r8dph6prKeBUZmvpYFs9hm2lt1th7m4Peoi6vRNIpX_hW3IZ8fD27-PTm5-ZUYOdWhj_zu5siRvqtpG">
+                <form data-signup="newsletter" class="lead-form" data-redirect="/speech-ai-starter-kit-download" method="POST" action="/api/subscribe">
                     <label for="kit-email" style="position:absolute; left:-9999px;">Email</label>
                     <input type="email" id="kit-email" name="EMAIL" required placeholder="you@example.com">
                     <input type="hidden" name="locale" value="en">
@@ -135,34 +135,8 @@
         </div>
     </footer>
 
-<!-- brevo-ajax -->
-<script>
-(function () {
-  document.querySelectorAll('form[action*="sibforms.com"]').forEach(function (f) {
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var btn = f.querySelector('[type="submit"]');
-      var label = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
-      function done(ok, msg) {
-        if (ok) {
-          gtag('event', 'sign_up', { method: 'newsletter_or_lead_form' });
-          var to = f.getAttribute('data-redirect');
-          if (to) { window.location.href = to; return; }
-          f.innerHTML = '<p style="margin:0;font-weight:600;">Thanks — check your inbox.</p>';
-        } else {
-          if (btn) { btn.disabled = false; btn.textContent = label; }
-          window.alert(msg || 'Something went wrong. Please try again.');
-        }
-      }
-      fetch(f.action, { method: 'POST', body: new FormData(f) })
-        .then(function (r) { return r.json().catch(function () { return { success: true }; }); })
-        .then(function (d) { done(!d || d.success !== false, d && d.message); })
-        .catch(function () { done(true); });
-    });
-  });
-})();
-</script>
+<!-- signup: Turnstile + /api/subscribe -->
+<script src="/signup.js" defer></script>
 <!-- outbound-click-tracking -->
 <script>
 (function () {

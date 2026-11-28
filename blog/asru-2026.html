@@ -177,7 +177,7 @@
 <a href="https://jobs.apple.com/en-us/details/200695564/audio-software-engineer-vision-products-software" target="_blank" rel="noopener" style="display:block;background:#fff;border:1px solid var(--border);border-radius:8px;padding:18px 22px;margin-bottom:12px;text-decoration:none;color:var(--fg);"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;"><span style="font-size:16px;font-weight:600;">Audio Software Engineer, Vision Products Software</span><span style="font-size:12px;color:var(--muted);white-space:nowrap;">Posted Nov 24</span></div><div style="font-size:14px;color:var(--muted);margin-top:2px;">Apple &middot; Boulder, CO &middot; $165.8K&ndash;$292.4K base</div><div style="font-size:13px;color:var(--fg);margin-top:8px;">A senior role on the audio team for Apple Vision Pro, designing and building the software architecture for its spatial audio and mentoring…</div><div style="font-size:12px;color:var(--accent);font-weight:600;margin-top:10px;">View posting &rarr;</div></a>
 <a href="https://job-boards.eu.greenhouse.io/speechmatics/jobs/4996448101" target="_blank" rel="noopener" style="display:block;background:#fff;border:1px solid var(--border);border-radius:8px;padding:18px 22px;margin-bottom:12px;text-decoration:none;color:var(--fg);"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;"><span style="font-size:16px;font-weight:600;">Senior Machine Learning Engineer</span><span style="font-size:12px;color:var(--muted);white-space:nowrap;">Posted Nov 24</span></div><div style="font-size:14px;color:var(--muted);margin-top:2px;">Speechmatics &middot; London or Cambridge, UK &middot; compensation not listed</div><div style="font-size:13px;color:var(--fg);margin-top:8px;">Joins the Modelling Team, which trains Speechmatics' speech recognition models, including large self-supervised ones, and puts them into…</div><div style="font-size:12px;color:var(--accent);font-weight:600;margin-top:10px;">View posting &rarr;</div></a>
 <!-- /STJ:BLOG_JOBS --></div>
-                    <form class="lead-form" data-redirect="/speech-ai-starter-kit-download" method="POST" action="https://a51e606b.sibforms.com/serve/MUIFAKRnOEm46OmYomYR54mHHLs4l3bz6eYFF9Nsy5WWwVByxmakPaVmdlIlqjMNxrfUgYTo-v8bjxV3Y6Jz9mZFEhNtMy6NPhfzcmTUAVYKg-3UNpcXIldnUhTZt8xV4r8dph6prKeBUZmvpYFs9hm2lt1th7m4Peoi6vRNIpX_hW3IZ8fD27-PTm5-ZUYOdWhj_zu5siRvqtpG" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px;">
+                    <form data-signup="newsletter" class="lead-form" data-redirect="/speech-ai-starter-kit-download" method="POST" action="/api/subscribe" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px;">
                         <span style="font-size:14px;color:var(--fg);flex:1;min-width:200px;"><strong>Get the free Speech AI Career Starter Kit (PDF)</strong> plus new roles every Tuesday.</span>
                         <label for="inline-email-asru-roles" style="position:absolute;left:-9999px;">Email</label>
                         <input type="email" id="inline-email-asru-roles" name="EMAIL" required placeholder="you@example.com" style="padding:9px 12px;border:1px solid var(--border);border-radius:5px;font-size:14px;min-width:200px;">
@@ -266,7 +266,7 @@
                 <h3>Get the weekly Speech AI jobs digest</h3>
                 <p>New ASR, TTS, voice-AI and speech-analytics roles from ~30 companies, plus
                 salary and hiring notes. One email a week, free.</p>
-                <form class="lead-form" data-redirect="/thanks-newsletter" method="POST" action="https://a51e606b.sibforms.com/serve/MUIFAKRnOEm46OmYomYR54mHHLs4l3bz6eYFF9Nsy5WWwVByxmakPaVmdlIlqjMNxrfUgYTo-v8bjxV3Y6Jz9mZFEhNtMy6NPhfzcmTUAVYKg-3UNpcXIldnUhTZt8xV4r8dph6prKeBUZmvpYFs9hm2lt1th7m4Peoi6vRNIpX_hW3IZ8fD27-PTm5-ZUYOdWhj_zu5siRvqtpG">
+                <form data-signup="newsletter" class="lead-form" data-redirect="/thanks-newsletter" method="POST" action="/api/subscribe">
                     <label for="a-email" style="position:absolute; left:-9999px;">Email</label>
                     <input type="email" id="a-email" name="EMAIL" required placeholder="you@example.com">
                     <input type="hidden" name="locale" value="en">
@@ -313,34 +313,8 @@
         </div>
     </footer>
 
-<!-- brevo-ajax -->
-<script>
-(function () {
-  document.querySelectorAll('form[action*="sibforms.com"]').forEach(function (f) {
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var btn = f.querySelector('[type="submit"]');
-      var label = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
-      function done(ok, msg) {
-        if (ok) {
-          gtag('event', 'sign_up', { method: 'newsletter_or_lead_form' });
-          var to = f.getAttribute('data-redirect');
-          if (to) { window.location.href = to; return; }
-          f.innerHTML = '<p style="margin:0;font-weight:600;">Thanks — check your inbox to confirm.</p>';
-        } else {
-          if (btn) { btn.disabled = false; btn.textContent = label; }
-          window.alert(msg || 'Something went wrong. Please try again.');
-        }
-      }
-      fetch(f.action, { method: 'POST', body: new FormData(f) })
-        .then(function (r) { return r.json().catch(function () { return { success: true }; }); })
-        .then(function (d) { done(!d || d.success !== false, d && d.message); })
-        .catch(function () { done(true); });
-    });
-  });
-})();
-</script>
+<!-- signup: Turnstile + /api/subscribe -->
+<script src="/signup.js" defer></script>
 <!-- outbound-click-tracking -->
 <script>
 (function () {

@@ -439,7 +439,7 @@
 
             <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;padding:14px 18px;margin:0 0 28px;">
                 <p style="margin:0;font-size:14px;color:var(--fg);flex:1;min-width:200px;"><strong>Deadline reminders &amp; new roles, every Tuesday at 6am PT.</strong> Sign up and get the free Speech AI Career Starter Kit (PDF).</p>
-                <form class="lead-form" data-redirect="/speech-ai-starter-kit-download" method="POST" action="https://a51e606b.sibforms.com/serve/MUIFAKRnOEm46OmYomYR54mHHLs4l3bz6eYFF9Nsy5WWwVByxmakPaVmdlIlqjMNxrfUgYTo-v8bjxV3Y6Jz9mZFEhNtMy6NPhfzcmTUAVYKg-3UNpcXIldnUhTZt8xV4r8dph6prKeBUZmvpYFs9hm2lt1th7m4Peoi6vRNIpX_hW3IZ8fD27-PTm5-ZUYOdWhj_zu5siRvqtpG" style="display:flex;gap:8px;flex-wrap:wrap;">
+                <form data-signup="newsletter" class="lead-form" data-redirect="/speech-ai-starter-kit-download" method="POST" action="/api/subscribe" style="display:flex;gap:8px;flex-wrap:wrap;">
                     <label for="inline-email-conf-top" style="position:absolute;left:-9999px;">Email</label>
                     <input type="email" id="inline-email-conf-top" name="EMAIL" required placeholder="you@example.com" style="padding:9px 12px;border:1px solid var(--border);border-radius:5px;font-size:14px;min-width:200px;">
                     <input type="hidden" name="locale" value="en">
@@ -811,7 +811,7 @@
             <div class="researcher-cta" id="newsletter">
                 <h2>Never miss a deadline</h2>
                 <p>Get the weekly SpeechTechJobs digest &mdash; conference deadlines, new ASR / TTS / voice-AI roles, and salary notes. One email a week, free.</p>
-                <form class="lead-form" data-redirect="/thanks-newsletter" method="POST" action="https://a51e606b.sibforms.com/serve/MUIFAKRnOEm46OmYomYR54mHHLs4l3bz6eYFF9Nsy5WWwVByxmakPaVmdlIlqjMNxrfUgYTo-v8bjxV3Y6Jz9mZFEhNtMy6NPhfzcmTUAVYKg-3UNpcXIldnUhTZt8xV4r8dph6prKeBUZmvpYFs9hm2lt1th7m4Peoi6vRNIpX_hW3IZ8fD27-PTm5-ZUYOdWhj_zu5siRvqtpG" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
+                <form data-signup="newsletter" class="lead-form" data-redirect="/thanks-newsletter" method="POST" action="/api/subscribe" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
                     <label for="conf-email" style="position:absolute; left:-9999px;">Email</label>
                     <input type="email" id="conf-email" name="EMAIL" required placeholder="you@example.com" style="padding:13px 16px; border:0; border-radius:6px; font-size:15px; min-width:260px; color:#171717;">
                     <input type="hidden" name="locale" value="en">
@@ -871,34 +871,8 @@
             });
         });
     </script>
-<!-- brevo-ajax -->
-<script>
-(function () {
-  document.querySelectorAll('form[action*="sibforms.com"]').forEach(function (f) {
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var btn = f.querySelector('[type="submit"]');
-      var label = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
-      function done(ok, msg) {
-        if (ok) {
-          gtag('event', 'sign_up', { method: 'newsletter_or_lead_form' });
-          var to = f.getAttribute('data-redirect');
-          if (to) { window.location.href = to; return; }
-          f.innerHTML = '<p style="margin:0;font-weight:600;">Thanks — check your inbox to confirm.</p>';
-        } else {
-          if (btn) { btn.disabled = false; btn.textContent = label; }
-          window.alert(msg || 'Something went wrong. Please try again.');
-        }
-      }
-      fetch(f.action, { method: 'POST', body: new FormData(f) })
-        .then(function (r) { return r.json().catch(function () { return { success: true }; }); })
-        .then(function (d) { done(!d || d.success !== false, d && d.message); })
-        .catch(function () { done(true); });
-    });
-  });
-})();
-</script>
+<!-- signup: Turnstile + /api/subscribe -->
+<script src="/signup.js" defer></script>
 <!-- outbound-click-tracking -->
 <script>
 (function () {

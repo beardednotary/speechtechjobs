@@ -281,7 +281,7 @@
             <div class="form-container">
                 <h2 style="margin-top: 0; margin-bottom: 8px;">Tell us what you need</h2>
                 <p style="font-size: 14px; color: var(--muted); margin-bottom: 32px;">Free to post. We reply by email, usually within a couple of business days.</p>
-                <form id="employerForm" action="https://a51e606b.sibforms.com/v2/serve/MUIFADEYlDu1nnAbZHkztNx3PqOU07PxjNT1kj3arMW5jhsLsTBAGZC14DY4kgHnyJGu8LWo8YbrsqLj7GUzYp0uEhuRQlYbNQggBXTfdZRtZCYbMX2ZVlNpNG7V64lEezb31IHn4ZsnP3hoyqLwDP7-dFX6-5fEq3DjY-H3o-fjzC5Wr0sPG5JjVqT_eE-sKEnPVKe7p6SBzgKe" method="POST">
+                <form data-signup="employer" id="employerForm" action="/api/subscribe" method="POST">
                     <!-- Field names match the Brevo "employer inquiry" form exactly:
                          COMPANY:name, EMAIL, COMPANY:industry (all required), OPTIONAL_MESSAGE. -->
                     <label>Company Name</label>
@@ -315,34 +315,8 @@
             <p>© 2026 SpeechTechJobs. <a href="/privacy" style="color: var(--muted); margin-left: 12px;">Privacy</a></p>
         </div>
     </footer>
-<!-- brevo-ajax -->
-<script>
-(function () {
-  document.querySelectorAll('form[action*="sibforms.com"]').forEach(function (f) {
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var btn = f.querySelector('[type="submit"]');
-      var label = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
-      function done(ok, msg) {
-        if (ok) {
-          gtag('event', 'sign_up', { method: 'newsletter_or_lead_form' });
-          var to = f.getAttribute('data-redirect');
-          if (to) { window.location.href = to; return; }
-          f.innerHTML = '<p style="margin:0;font-weight:600;">Thanks — we’ll be in touch by email.</p>';
-        } else {
-          if (btn) { btn.disabled = false; btn.textContent = label; }
-          window.alert(msg || 'Something went wrong. Please try again.');
-        }
-      }
-      fetch(f.action, { method: 'POST', body: new FormData(f) })
-        .then(function (r) { return r.json().catch(function () { return { success: true }; }); })
-        .then(function (d) { done(!d || d.success !== false, d && d.message); })
-        .catch(function () { done(true); });
-    });
-  });
-})();
-</script>
+<!-- signup: Turnstile + /api/subscribe -->
+<script src="/signup.js" defer></script>
 <!-- outbound-click-tracking -->
 <script>
 (function () {
