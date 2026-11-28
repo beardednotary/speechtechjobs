@@ -12,7 +12,7 @@
  *   data-thanks     optional success message shown in place of the form
  */
 (function () {
-  var SITE_KEY = '__TURNSTILE_SITE_KEY__';
+  var SITE_KEY = '0x4AAAAAAGXiac08MxycOmM1';
   var VERIFY_TIMEOUT_MS = 20000;
 
   var forms = Array.prototype.slice.call(document.querySelectorAll('form[data-signup]'));
