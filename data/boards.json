@@ -1,5 +1,5 @@
 {
-  "_comment": "Company job boards for fetch_jobs.py. focus=speech: speech-native company, every technical role counts. focus=mixed: only roles whose title or description is about speech/voice/audio. Tokens verified 2026-11-05. Companies on Workday or custom career sites (Cerence, SoundHound, Krisp, Uniphore, Big Tech labs) are still checked by hand.",
+  "_comment": "Company job boards for fetch_jobs.py. focus=speech: speech-native company, every technical role counts. focus=mixed: only roles whose title or description is about speech/voice/audio. Tokens verified 2026-11-05. Keyword-search boards (ats apple, workday, amazon; added 2026-12-01) search each of their queries and keep roles whose title is speech/audio-related, or matches title_extra. A workday token is host/tenant/site from the careers URL, e.g. cerence.wd5/cerence/Cerence. Still checked by hand: Microsoft and Qualcomm (they block scripts), SoundHound, Krisp, Uniphore.",
   "boards": [
     {"company": "Deepgram", "ats": "ashby", "token": "Deepgram", "focus": "speech"},
     {"company": "AssemblyAI", "ats": "greenhouse", "token": "assemblyai", "focus": "speech"},
@@ -39,6 +39,16 @@
     {"company": "Character.AI", "ats": "ashby", "token": "character", "focus": "mixed"},
     {"company": "Lilt", "ats": "ashby", "token": "lilt-corporate", "focus": "mixed"},
     {"company": "Plaud", "ats": "ashby", "token": "Plaud", "focus": "mixed"},
-    {"company": "Granola", "ats": "ashby", "token": "granola", "focus": "mixed"}
+    {"company": "Granola", "ats": "ashby", "token": "granola", "focus": "mixed"},
+    {"company": "Apple", "ats": "apple", "token": "apple", "focus": "mixed", "queries": ["speech", "siri", "audio", "acoustic", "voice"], "title_extra": "\\bsiri\\b|language engineer|\\bdsp\\b"},
+    {"company": "Amazon", "ats": "amazon", "token": "amazon", "focus": "mixed", "queries": ["speech recognition", "text-to-speech", "speech", "audio", "conversational ai"]},
+    {"company": "Cerence", "ats": "workday", "token": "cerence.wd5/cerence/Cerence", "focus": "mixed", "queries": ["speech", "voice", "audio"]},
+    {"company": "Motorola Solutions", "ats": "workday", "token": "motorolasolutions.wd5/motorolasolutions/Careers", "focus": "mixed", "queries": ["speech", "voice", "audio"]},
+    {"company": "Salesforce", "ats": "workday", "token": "salesforce.wd12/salesforce/External_Career_Site", "focus": "mixed", "queries": ["speech", "voice", "audio"]},
+    {"company": "Zoom", "ats": "workday", "token": "zoom.wd5/zoom/Zoom", "focus": "mixed", "queries": ["speech", "voice", "audio"]},
+    {"company": "Intel", "ats": "workday", "token": "intel.wd1/intel/External", "focus": "mixed", "queries": ["speech", "voice", "audio"]},
+    {"company": "NVIDIA", "ats": "workday", "token": "nvidia.wd5/nvidia/NVIDIAExternalCareerSite", "focus": "mixed", "queries": ["speech", "voice", "audio"]},
+    {"company": "Sonos", "ats": "workday", "token": "sonos.wd1/sonos/Sonos", "focus": "mixed", "queries": ["speech", "voice", "audio"]},
+    {"company": "Adobe", "ats": "workday", "token": "adobe.wd5/adobe/external_experienced", "focus": "mixed", "queries": ["speech", "voice", "audio"]}
   ]
 }

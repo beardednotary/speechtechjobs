@@ -80,12 +80,16 @@ Otter.ai, Fireflies.ai, Descript, Speechify, Wispr Flow
 
 ### Weekly workflow (~90 min)
 
-1. Run `python fetch_jobs.py`. It pulls the Greenhouse / Lever / Ashby boards in
-   `data/boards.json`, updates the role archive (`data/jobs-archive.json`, gitignored:
-   back it up privately) and writes paste-ready `<li>` drafts for roles posted in the
-   last 10 days to `data/candidates/YYYY-MM-DD.html`. Then check the companies it
-   can't reach (Workday / custom sites: Big Tech labs, Cerence, SoundHound, Krisp,
-   Uniphore) by hand. 12–20 roles is the target.
+1. Run `python fetch_jobs.py --days 8`. It pulls the Greenhouse / Lever / Ashby boards
+   in `data/boards.json` and keyword-searches Apple, Amazon and the Workday tenants
+   listed there (Cerence, Motorola Solutions, Salesforce, Zoom, Intel, NVIDIA, Sonos,
+   Adobe). It updates the role archive (`data/jobs-archive.json`, gitignored: back it
+   up privately) and writes `data/candidates/YYYY-MM-DD.html` in two parts: new roles
+   with a description excerpt, then older roles that are still open but have never
+   been in a digest (the top-up pool). Roles already featured in any digest are left
+   out. Workday sometimes rate-limits (HTTP 429). The script then skips the remaining
+   tenants and says so, so rerun later or check those by hand. Microsoft, Qualcomm,
+   SoundHound, Krisp and Uniphore are still checked by hand. 12–20 roles is the target.
    Then run `python build_salaries.py` to refresh /speech-ai-salaries from the same data.
 2. For each: role title, company, location (or Remote + region), salary **if the posting states it**, one-line note, link to the **company's own posting**.
 3. Group into: ASR · TTS · Speech analytics · Voice agents · Research.

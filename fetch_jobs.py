@@ -1,31 +1,52 @@
 #!/usr/bin/env python3
 """
-Pull speech-AI roles from company job boards (Greenhouse, Lever, Ashby public
-APIs), keep a running archive, and draft this week's digest candidates.
+Pull speech-AI roles from company job boards, keep a running archive, and draft
+this week's digest candidates.
 
     python fetch_jobs.py              # fetch, update archive, write candidates
     python fetch_jobs.py --days 14    # widen the "recent" window (default 10)
 
-Boards live in data/boards.json. Outputs:
+Boards live in data/boards.json. Two kinds:
+  - full boards (greenhouse, lever, ashby): every posting is listed, then
+    filtered for speech relevance
+  - keyword search (apple, workday, amazon): the board's "queries" are searched
+    and only roles whose title looks speech/audio-related are kept (Apple and
+    Workday) or, for Amazon, the usual title-or-description test. Each new role
+    gets one detail call for its description, pay and real posting date; roles
+    already in the archive reuse what was stored. Workday tenants run one at a
+    time with pauses because Workday rate-limits (HTTP 429). A board that fails
+    is reported and its roles are not marked closed.
+Microsoft and Qualcomm block scripted access and are still checked by hand.
+
+Outputs:
   data/jobs-archive.json            every matching role ever seen, with
                                     first_seen / last_seen / closed_on dates
                                     (the raw material for hiring reports)
-  data/candidates/YYYY-MM-DD.html   paste-ready <li> items for roles posted in
-                                    the window, grouped by a guessed section,
-                                    with a description excerpt to write the
-                                    one-line note from
+  data/candidates/YYYY-MM-DD.html   paste-ready <li> items in two parts:
+                                    1. roles posted in the window (or new since
+                                       the last run), with a description excerpt
+                                       to write the note from
+                                    2. older roles that are still open but have
+                                       never appeared in a digest (the top-up
+                                       pool when the week is thin)
+                                    Roles already featured in any
+                                    blog/who-is-hiring-speech-ai-*.html are left
+                                    out of both.
 
 The digest is still written by hand: pick roles from the candidates file,
 write the note, and paste them into the digest post. build_jobs.py then runs
-as before. Companies on Workday or custom career sites are still checked by
-hand (see CONTENT-PLAN.md).
+as before.
 """
 import argparse
 import concurrent.futures as cf
 import html
+import http.cookiejar
 import json
 import pathlib
 import re
+import threading
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -158,17 +179,195 @@ def relevant(board, job):
     return bool(ML_TITLE.search(t)) and len(SPEECH_DESC.findall(job["desc"])) >= 4
 
 
+# ---------------------------------------------------------------------------
+# Keyword-search boards (Apple, Workday, Amazon)
+# ---------------------------------------------------------------------------
+BROWSER = {"User-Agent": "Mozilla/5.0 (compatible; speechtechjobs-fetch/1.0; +https://speechtechjobs.com)",
+           "Accept": "application/json"}
+KNOWN = {}                     # the archive, set in main(): new roles only get a detail call
+WORKDAY_LOCK = threading.Lock()
+WORKDAY_PAUSE = 4              # seconds between Workday calls; tenants share a rate limit
+WORKDAY_BLOCKED = []           # set once Workday answers 429: skip the remaining tenants this run
+
+
+def http_json(url, data=None, headers=None, opener=None):
+    req = urllib.request.Request(
+        url, data=json.dumps(data).encode() if data is not None else None,
+        headers={**BROWSER, "Content-Type": "application/json", **(headers or {})},
+        method="POST" if data is not None else "GET")
+    with (opener or urllib.request.build_opener()).open(req, timeout=40) as r:
+        return json.load(r), r.headers
+
+
+def archive_key(board, title):
+    return f"{board['ats']}:{board['token']}:{slug(base_title(title))}"
+
+
+def title_match(board, title):
+    """Search hits match the query anywhere in the posting, so filter on the title."""
+    if SKIP_TITLE.search(title):
+        return False
+    extra = board.get("title_extra")
+    return bool(SPEECH_TITLE.search(title) or (extra and re.search(extra, title, re.I)))
+
+
+def from_archive(board, job):
+    """Reuse pay/posted from an earlier run instead of another detail call."""
+    prev = KNOWN.get(archive_key(board, job["title"]))
+    if prev and prev.get("detailed", True):
+        job.update(pay=prev.get("pay", ""), posted=prev.get("posted") or job["posted"], detailed=True)
+        return True
+    return False
+
+
+def search_apple(board):
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    with opener.open(urllib.request.Request("https://jobs.apple.com/api/v1/CSRFToken", headers=BROWSER),
+                     timeout=40) as r:  # empty body; the token is a header
+        h = {"x-apple-csrf-token": r.headers.get("x-apple-csrf-token", "")}
+    hits, n_all = {}, 0
+    for q in board["queries"]:
+        for page in range(1, board.get("pages", 5) + 1):
+            body = {"query": q, "filters": {}, "page": page, "locale": "en-us", "sort": "newest",
+                    "format": {"longDate": "MMMM D, YYYY", "mediumDate": "MMM D, YYYY"}}
+            d, _ = http_json("https://jobs.apple.com/api/v1/search", body, h, opener)
+            res = (d.get("res") or {}).get("searchResults") or []
+            if not res:
+                break
+            n_all += len(res)
+            for r in res:
+                if title_match(board, r.get("postingTitle", "")):
+                    hits[r["positionId"]] = r
+    def detail(job):
+        try:
+            d, _ = http_json(f"https://jobs.apple.com/api/v1/jobDetails/{job['ext_id']}", headers=h, opener=opener)
+            det = d.get("res") or {}
+            job["desc"] = strip_html(" ".join(det.get(k) or "" for k in
+                                     ["jobSummary", "description", "minimumQualifications",
+                                      "preferredQualifications"]))
+            ranges = re.findall(r"\$(\d{1,3}(?:,\d{3})+)\s+and\s+\$(\d{1,3}(?:,\d{3})+)", json.dumps(det.get("postingFooters") or ""))
+            job["pay"] = " / ".join(f"${a}–${b}" for a, b in dict.fromkeys(ranges))
+            job["detailed"] = True
+        except Exception:
+            pass  # keep the role; the note can be written from the posting
+
+    jobs = []
+    for pid, r in hits.items():
+        locs = [l.get("name", "") for l in r.get("locations") or []]
+        jobs.append(dict(ext_id=str(pid), title=r["postingTitle"].strip(),
+                         url=f"https://jobs.apple.com/en-us/details/{pid}/{r.get('transformedPostingTitle', '')}",
+                         location=", ".join(locs), remote=False, posted=iso_day(r.get("postDateInGMT")),
+                         pay="", desc="", detailed=False))
+    todo = [j for j in jobs if not from_archive(board, j)]
+    with cf.ThreadPoolExecutor(4) as ex:  # only the first run fetches ~100; later runs just the new ones
+        list(ex.map(detail, todo))
+    return jobs, n_all
+
+
+WORKDAY_POSTED = re.compile(r"Posted (Today|Yesterday|(\d+) Days? Ago)", re.I)
+
+
+def workday_posted(text):
+    m = WORKDAY_POSTED.search(text or "")
+    if not m:
+        return None  # "Posted 30+ Days Ago"
+    days = 0 if m.group(1).lower() == "today" else 1 if m.group(1).lower() == "yesterday" else int(m.group(2))
+    return (date.today() - timedelta(days=days)).isoformat()
+
+
+def search_workday(board):
+    host, tenant, site = board["token"].split("/")
+    base = f"https://{host}.myworkdayjobs.com"
+    api = f"{base}/wday/cxs/{tenant}/{site}"
+    with WORKDAY_LOCK:
+        if WORKDAY_BLOCKED:
+            raise RuntimeError("skipped: Workday rate-limited an earlier tenant this run (try again later)")
+        hits, n_all = {}, 0
+        for q in board["queries"]:
+            try:
+                d, _ = http_json(f"{api}/jobs", {"searchText": q, "limit": 20, "offset": 0, "appliedFacets": {}})
+            except urllib.error.HTTPError as e:
+                if e.code == 429:  # rate limit / bot challenge: back off for the whole run
+                    WORKDAY_BLOCKED.append(board["company"])
+                raise
+            time.sleep(WORKDAY_PAUSE)
+            n_all = max(n_all, d.get("total") or 0)
+            for r in d.get("jobPostings") or []:
+                if title_match(board, r.get("title", "")):
+                    hits[r["externalPath"]] = r
+        jobs = []
+        for path, r in hits.items():
+            job = dict(ext_id=path.rsplit("_", 1)[-1], title=r["title"].strip(), url=f"{base}/{site}{path}",
+                       location=r.get("locationsText", ""), remote=bool(re.search(r"remote", r.get("locationsText", ""), re.I)),
+                       posted=workday_posted(r.get("postedOn")), pay="", desc="", detailed=False)
+            if not WORKDAY_BLOCKED and not from_archive(board, job):
+                try:
+                    d, _ = http_json(f"{api}{path}")
+                    info = d.get("jobPostingInfo") or {}
+                    job["desc"] = strip_html(info.get("jobDescription"))
+                    job["pay"] = find_pay(job["desc"])
+                    job["posted"] = info.get("startDate") or job["posted"]
+                    job["detailed"] = True
+                    extra = info.get("additionalLocations") or []
+                    if info.get("location"):
+                        job["location"] = " / ".join([info["location"], *extra])
+                except urllib.error.HTTPError as e:
+                    if e.code == 429:  # keep the roles found so far, stop calling Workday
+                        WORKDAY_BLOCKED.append(board["company"])
+                except Exception:
+                    pass
+                time.sleep(WORKDAY_PAUSE)
+            jobs.append(job)
+    return jobs, n_all
+
+
+def search_amazon(board):
+    hits, n_all = {}, 0
+    for q in board["queries"]:
+        url = ("https://www.amazon.jobs/en/search.json?sort=recent&result_limit=50&base_query="
+               + urllib.parse.quote(q))
+        d, _ = http_json(url)
+        n_all += len(d.get("jobs") or [])
+        for r in d.get("jobs") or []:
+            hits[r["id_icims"]] = r
+    jobs = []
+    for jid, r in hits.items():
+        desc = strip_html(" ".join(r.get(k) or "" for k in
+                                   ["description", "basic_qualifications", "preferred_qualifications"]))
+        job = dict(ext_id=str(jid), title=r["title"].strip(), url="https://www.amazon.jobs" + r["job_path"],
+                   location=r.get("normalized_location", ""), remote=False, detailed=True,
+                   posted=iso_day(datetime.strptime(re.sub(r"\s+", " ", r["posted_date"]), "%B %d, %Y").isoformat())
+                   if r.get("posted_date") else None,
+                   pay="", desc=desc)  # search.json has no pay: it's on the posting page
+        if relevant(board, job):
+            jobs.append(job)
+    return jobs, n_all
+
+
+SEARCH = {"apple": search_apple, "workday": search_workday, "amazon": search_amazon}
+
+
 def fetch_board(board):
+    if board["ats"] in SEARCH:
+        found, n_all = SEARCH[board["ats"]](board)
+        return merge_cities(found), n_all
     url = API[board["ats"]].format(urllib.parse.quote(board["token"]))
     d = get_json(url)
     raws = d.get("jobs", []) if isinstance(d, dict) else d
     if board["ats"] == "ashby":
         raws = [r for r in raws if r.get("isListed", True)]
-    merged = {}
+    found = []
     for r in raws:
         j = normalize(board, r)
-        if not relevant(board, j):
-            continue
+        if relevant(board, j):
+            found.append(j)
+    return merge_cities(found), len(raws)
+
+
+def merge_cities(found):
+    merged = {}
+    for j in found:
         base = base_title(j["title"])
         city = j["title"][len(base):].strip(" -–—()[]") if base != j["title"] else ""
         k = base.lower()
@@ -185,7 +384,22 @@ def fetch_board(board):
     for j in merged.values():
         if len(j["locations"]) > 1:
             j["location"] = f"{j['locations'][0]} + {len(j['locations']) - 1} more"
-    return list(merged.values()), len(raws)
+    return list(merged.values())
+
+
+def featured_index():
+    """Every external link and posting id already used in a digest."""
+    hrefs = set()
+    for p in (REPO / "blog").glob("who-is-hiring-speech-ai-*.html"):
+        hrefs |= set(re.findall(r'href="(https?://[^"]+)"', p.read_text(encoding="utf-8")))
+    return hrefs, "\n".join(hrefs)
+
+
+def already_featured(rec, hrefs, blob):
+    if rec["url"] in hrefs:
+        return True
+    ext = rec.get("ext_id") or ""
+    return len(ext) >= 6 and ext in blob  # same posting under another URL form
 
 
 def section_for(title):
@@ -228,7 +442,9 @@ def main():
 
     boards = json.loads((DATA / "boards.json").read_text(encoding="utf-8"))["boards"]
     archive = json.loads(ARCHIVE.read_text(encoding="utf-8")) if ARCHIVE.exists() else {}
-    first_run = not archive
+    KNOWN.update(archive)  # snapshot: search boards skip detail calls for roles already stored
+    # A board seen for the first time would otherwise make every one of its roles "new".
+    known_boards = {k.rsplit(":", 1)[0] for k in archive}
 
     seen, failed, totals = set(), [], {}
     with cf.ThreadPoolExecutor(8) as ex:
@@ -246,15 +462,16 @@ def main():
                 seen.add(key)
                 prev = archive.get(key, {})
                 archive[key] = {
-                    "company": b["company"], "ats": b["ats"], "board": b["token"],
+                    "company": b["company"], "ats": b["ats"], "board": b["token"], "ext_id": j["ext_id"],
                     "title": j["title"], "url": j["url"], "location": j["location"],
                     "locations": j["locations"], "remote": j["remote"], "pay": j["pay"], "posted": j["posted"],
-                    "section": section_for(j["title"]),
+                    "section": section_for(j["title"]), "detailed": j.get("detailed", True),
                     "first_seen": prev.get("first_seen", today), "last_seen": today,
                     "active": True, "closed_on": None,
                 }
                 j["company"], j["first_seen"] = b["company"], archive[key]["first_seen"]
-                if (j["posted"] and j["posted"] >= since) or (not first_run and not prev):
+                board_known = f"{b['ats']}:{b['token']}" in known_boards
+                if (j["posted"] and j["posted"] >= since) or (board_known and not prev):
                     archive[key]["_candidate"] = j
 
     failed_boards = {x.split(" (")[0] for x in failed}
@@ -264,8 +481,16 @@ def main():
             rec["active"], rec["closed_on"] = False, today
             closed += 1
 
+    hrefs, blob = featured_index()
+    cand_keys = {k for k, rec in archive.items() if "_candidate" in rec}
     cands = [rec.pop("_candidate") for rec in archive.values() if "_candidate" in rec]
+    n_fresh = len(cands)
+    cands = [j for j in cands if not already_featured(j, hrefs, blob)]
     cands.sort(key=lambda j: (j["posted"] or "", j["company"]), reverse=True)
+    # Older roles still open that no digest has used yet: the top-up pool.
+    backlog = [dict(rec, desc="") for k, rec in archive.items()
+               if rec["active"] and k not in cand_keys and not already_featured(rec, hrefs, blob)]
+    backlog.sort(key=lambda r: (r["posted"] or "", r["company"]), reverse=True)
 
     DATA.mkdir(exist_ok=True)
     ARCHIVE.write_text(json.dumps(dict(sorted(archive.items())), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -279,6 +504,11 @@ def main():
             out.append(f"                <h2>{html.escape(name)}</h2>\n                <ul>\n")
             out.extend(li(j) for j in group)
             out.append("                </ul>\n\n")
+    out.append(f"<!-- ===== Still open, never featured: {len(backlog)} older roles, newest first. "
+               f"Use these to top up a thin week; mark each \"Posted in <month> and still open\". ===== -->\n"
+               "                <ul>\n")
+    out.extend(li(j) for j in backlog)
+    out.append("                </ul>\n")
     cand_path = CANDIDATES / f"{today}.html"
     cand_path.write_text("".join(out), encoding="utf-8")
 
@@ -290,7 +520,8 @@ def main():
     for msg in failed:
         print(f"  FAILED {msg}")
     print(f"Archive: {len(archive)} roles ({active} open, {closed} closed this run) -> {ARCHIVE.relative_to(REPO)}")
-    print(f"Candidates: {len(cands)} -> {cand_path.relative_to(REPO)}")
+    print(f"Candidates: {len(cands)} new ({n_fresh - len(cands)} more already featured), "
+          f"{len(backlog)} older never featured -> {cand_path.relative_to(REPO)}")
 
 
 if __name__ == "__main__":
