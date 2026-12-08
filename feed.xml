@@ -5,8 +5,17 @@
     <link>https://speechtechjobs.com/blog</link>
     <description>Guides on speech-technology careers, salaries, interviews, tools, and hiring.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 01 Dec 2026 07:53:59 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 06:17:06 +0000</lastBuildDate>
     <atom:link href="https://speechtechjobs.com/feed.xml" rel="self" type="application/rss+xml"/>
+
+    <item>
+      <title>Who's Hiring in Speech AI — December 8, 2026</title>
+      <link>https://speechtechjobs.com/blog/who-is-hiring-speech-ai-2026-12-08</link>
+      <guid isPermaLink="true">https://speechtechjobs.com/blog/who-is-hiring-speech-ai-2026-12-08</guid>
+      <pubDate>Tue, 08 Dec 2026 12:00:00 +0000</pubDate>
+      <description>19 speech and audio roles hiring the week of December 8, 2026: Pindrop research on telling AI voice agents apart from people, Apple Global Siri Language Engineers in Barcelona (eight languages) and generative speech in Zurich, AssemblyAI in London, Parloa in Berlin, Cerence voice AI for robots and factories, and speech AI pre-sales roles in India and Singapore at Cartesia, Deepgram and NVIDIA.</description>
+      <category>Weekly Digest</category>
+    </item>
 
     <item>
       <title>Who's Hiring in Speech AI — December 1, 2026</title>
@@ -221,15 +230,6 @@
       <pubDate>Sat, 17 Jan 2026 12:00:00 +0000</pubDate>
       <description>Complete guide to speaker diarization technology and careers. Learn how 'who spoke when' systems work, required skills, salaries ($150K-$240K), and companies hiring in 2026.</description>
       <category>Technical Guide</category>
-    </item>
-
-    <item>
-      <title>Top Companies Hiring ASR &amp; Speech Engineers in 2026</title>
-      <link>https://speechtechjobs.com/blog/top-companies-hiring-asr-engineers-2026</link>
-      <guid isPermaLink="true">https://speechtechjobs.com/blog/top-companies-hiring-asr-engineers-2026</guid>
-      <pubDate>Sat, 17 Jan 2026 12:00:00 +0000</pubDate>
-      <description>Where speech-recognition and speech engineers are hired in 2026: dedicated ASR-API companies, big labs, voice-agent startups and vertical players — what each builds, the roles they open, and where to apply.</description>
-      <category>Careers</category>
     </item>
 
   </channel>
