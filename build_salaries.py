@@ -20,6 +20,7 @@ REPO = pathlib.Path(__file__).parent
 ARCHIVE = REPO / "data" / "jobs-archive.json"
 OUT = REPO / "speech-ai-salaries.html"
 URL = "https://speechtechjobs.com/speech-ai-salaries"
+YT_ID = "vWAj0EJx2qc"  # YouTube 01, data/youtube/01-speech-ai-salaries.md
 
 GROUPS = [  # first match wins
     ("Leadership & management", re.compile(r"\b(director|head of|manager|vp|principal)\b", re.I)),
@@ -121,6 +122,15 @@ def main():
             <p class="sal-note">Median range = the median of the posted minimums and the median of the
             posted maximums. Roles posted in several cities are counted once.</p>
 
+            <h2>Video: what 190 speech AI job postings paid</h2>
+            <p>A short video walking through every role in our weekly digest from September to December 2026, closed
+            roles included: pay by role type, how many ask for a PhD, how much experience they want, and the
+            roles that grew fastest. It's a different sample from the live table above, so the figures differ.</p>
+            <div class="sal-video"><iframe src="https://www.youtube-nocookie.com/embed/{YT_ID}"
+                title="Speech AI Salaries in 2026: We Tracked 190 Real Job Postings" loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+
             <p>Hiring? See how to hire <a class="inline" href="/hire-speech-recognition-engineers">speech recognition</a>,
             <a class="inline" href="/hire-whisper-engineers">Whisper</a> or
             <a class="inline" href="/hire-tts-engineers">text-to-speech</a> engineers.</p>
@@ -151,6 +161,17 @@ def main():
     s = re.sub(r'(<meta property="og:url" content=")[^"]*', lambda m: m.group(1) + URL, s, count=1)
     s = re.sub(r'(<link rel="canonical" href=")[^"]*', lambda m: m.group(1) + URL, s, count=1)
     s = re.sub(r'\s*<script type="application/ld\+json">.*?</script>', "", s, flags=re.S)
+    video_ld = json.dumps({
+        "@context": "https://schema.org", "@type": "VideoObject",
+        "name": "Speech AI Salaries in 2026: We Tracked 190 Real Job Postings",
+        "description": ("What 190 speech AI job postings from 86 companies paid, Sept-Dec 2026: pay by role type, "
+                        "PhD and experience asks, and the growth of voice-agent deployment roles."),
+        "thumbnailUrl": f"https://i.ytimg.com/vi/{YT_ID}/hqdefault.jpg",
+        "uploadDate": "2026-12-13T06:00:00-08:00",
+        "contentUrl": f"https://www.youtube.com/watch?v={YT_ID}",
+        "embedUrl": f"https://www.youtube.com/embed/{YT_ID}",
+    })
+    s = s.replace("</head>", f'    <script type="application/ld+json">{video_ld}</script>\n</head>', 1)
     css = """
         .sal-wrap { overflow-x: auto; margin: 12px 0 8px; }
         table.sal { border-collapse: collapse; width: 100%; font-size: 14px; background: #fff; }
@@ -158,6 +179,8 @@ def main():
         table.sal th { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
         .sal-updated { color: var(--muted); margin: 8px 0 16px; }
         .sal-note { font-size: 13px; color: var(--muted); }
+        .sal-video { aspect-ratio: 16 / 9; margin: 12px 0 24px; }
+        .sal-video iframe { width: 100%; height: 100%; border: 0; border-radius: 8px; }
         h3 { margin-top: 28px; }
     </style>"""
     s = s.replace("</style>", css, 1)
