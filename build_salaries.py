@@ -127,7 +127,7 @@ def main():
             roles included: pay by role type, how many ask for a PhD, how much experience they want, and the
             roles that grew fastest. It's a different sample from the live table above, so the figures differ.</p>
             <div class="sal-video"><iframe src="https://www.youtube-nocookie.com/embed/{YT_ID}"
-                title="Speech AI Salaries in 2026: We Tracked 190 Real Job Postings" loading="lazy"
+                title="What Speech Recognition and TTS Jobs Actually Pay (190 Job Postings)" loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
 
@@ -163,7 +163,7 @@ def main():
     s = re.sub(r'\s*<script type="application/ld\+json">.*?</script>', "", s, flags=re.S)
     video_ld = json.dumps({
         "@context": "https://schema.org", "@type": "VideoObject",
-        "name": "Speech AI Salaries in 2026: We Tracked 190 Real Job Postings",
+        "name": "What Speech Recognition and TTS Jobs Actually Pay (190 Job Postings)",
         "description": ("What 190 speech AI job postings from 86 companies paid, Sept-Dec 2026: pay by role type, "
                         "PhD and experience asks, and the growth of voice-agent deployment roles."),
         "thumbnailUrl": f"https://i.ytimg.com/vi/{YT_ID}/hqdefault.jpg",
