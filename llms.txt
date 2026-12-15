@@ -5,7 +5,11 @@
 ## Core Resources
 - [ASR Research Jobs](https://speechtechjobs.com/asr-research-jobs): Specialized roles for Research Scientists.
 - [Whisper Jobs](https://speechtechjobs.com/whisper-jobs): Engineering roles focused on OpenAI Whisper optimization and deployment.
-- [2026 Speech Tech Conferences](https://speechtechjobs.com/speech-tech-conferences-2026.html): Global calendar for ICASSP, Interspeech, and ASRU.
+- [Speech AI Jobs in Europe and the UK](https://speechtechjobs.com/speech-ai-jobs-europe): Open speech AI roles in Europe and the UK, grouped by country, updated weekly.
+- [Speech AI Internships](https://speechtechjobs.com/speech-ai-internships): Internships and early-career roles in ASR, TTS and audio ML, updated weekly.
+- [Speech Tech Conferences 2027](https://speechtechjobs.com/blog/speech-tech-conferences-2027): 2027 deadlines for Interspeech, ICASSP and ASLI (the conference that replaced ASRU and SLT).
+- [Interspeech 2027](https://speechtechjobs.com/blog/interspeech-2027): Dates, the February 9, 2027 paper deadline and what's new.
+- [2026 Speech Tech Conferences](https://speechtechjobs.com/blog/speech-tech-conferences-2026): Last year's calendar for ICASSP, Interspeech and SLT.
 - [ASR Interview Guide](https://speechtechjobs.com/blog/speech-recognition-interview-questions-2026.html): Technical interview preparation for Speech AI roles.
 
 ## Technical Guides

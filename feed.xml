@@ -5,8 +5,25 @@
     <link>https://speechtechjobs.com/blog</link>
     <description>Guides on speech-technology careers, salaries, interviews, tools, and hiring.</description>
     <language>en-us</language>
-    <lastBuildDate>Tue, 15 Dec 2026 06:04:58 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 06:50:56 +0000</lastBuildDate>
     <atom:link href="https://speechtechjobs.com/feed.xml" rel="self" type="application/rss+xml"/>
+
+    <item>
+      <title>Interspeech 2027: Deadline, Dates and What to Submit</title>
+      <link>https://speechtechjobs.com/blog/interspeech-2027</link>
+      <guid isPermaLink="true">https://speechtechjobs.com/blog/interspeech-2027</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 +0000</pubDate>
+      <description>Interspeech 2027 runs 29 August to 2 September 2027 in São Paulo, Brazil. Papers are due 9 February 2027, earlier than last year. Every date, the paper format and what's new.</description>
+      <category>Conferences</category>
+    </item>
+
+    <item>
+      <title>Speech Tech Conferences 2027: Dates and Deadlines</title>
+      <link>https://speechtechjobs.com/blog/speech-tech-conferences-2027</link>
+      <guid isPermaLink="true">https://speechtechjobs.com/blog/speech-tech-conferences-2027</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 +0000</pubDate>
+      <description>Interspeech, ICASSP, the new ASLI conference that replaces ASRU and SLT, SSW, WASPAA and the speech tracks at ICML and ACL: 2027 paper deadlines, dates and locations.</description>
+    </item>
 
     <item>
       <title>Who's Hiring in Speech AI — December 15, 2026</title>
@@ -162,7 +179,7 @@
     </item>
 
     <item>
-      <title>How to Hire a Whisper Developer in 2026</title>
+      <title>How to Hire a Whisper Developer in 2027</title>
       <link>https://speechtechjobs.com/blog/how-to-hire-a-whisper-engineer-2026</link>
       <guid isPermaLink="true">https://speechtechjobs.com/blog/how-to-hire-a-whisper-engineer-2026</guid>
       <pubDate>Wed, 02 Sep 2026 12:00:00 +0000</pubDate>
@@ -171,20 +188,20 @@
     </item>
 
     <item>
-      <title>ASRU 2026: There Isn't One — the 2026 Speech Conference Calendar</title>
+      <title>ASRU 2026: There Isn't One, and ASRU Is Now ASLI</title>
       <link>https://speechtechjobs.com/blog/asru-2026</link>
       <guid isPermaLink="true">https://speechtechjobs.com/blog/asru-2026</guid>
       <pubDate>Tue, 01 Sep 2026 12:00:00 +0000</pubDate>
-      <description>ASRU runs in odd years, so there is no ASRU 2026. ASRU 2025 was in Honolulu; the next is ASRU 2027. The 2026 IEEE speech workshop is SLT 2026 in Palermo (Dec 13–16). Full 2026 calendar inside.</description>
+      <description>There is no ASRU 2026, and there won't be an ASRU 2027: the IEEE has merged ASRU and SLT into a new conference, ASLI, first held in Singapore, Nov 29–Dec 4, 2027. Papers due April 21, 2027.</description>
       <category>Conferences</category>
     </item>
 
     <item>
-      <title>Is Kaldi Still Used in 2026? An Honest Look</title>
+      <title>Is Kaldi Still Used in 2027? An Honest Look</title>
       <link>https://speechtechjobs.com/blog/is-kaldi-still-used-2026</link>
       <guid isPermaLink="true">https://speechtechjobs.com/blog/is-kaldi-still-used-2026</guid>
       <pubDate>Tue, 01 Sep 2026 12:00:00 +0000</pubDate>
-      <description>Is Kaldi still used in 2026? Yes — but 'Kaldi' now means two things. Where classic Kaldi and next-gen Kaldi (k2, icefall, sherpa) still beat Whisper, and what it means for your career.</description>
+      <description>Is Kaldi still used in 2027? Yes — but 'Kaldi' now means two things. Where classic Kaldi and next-gen Kaldi (k2, icefall, sherpa) still beat Whisper, and what it means for your career.</description>
       <category>Technical Guide</category>
     </item>
 
@@ -206,29 +223,11 @@
     </item>
 
     <item>
-      <title>Gong vs Chorus for Speech Engineers: How to Compare (2026)</title>
+      <title>Gong vs Chorus for Speech Engineers: How to Compare (2027)</title>
       <link>https://speechtechjobs.com/blog/gong-vs-chorus-engineer-comparison-2026</link>
       <guid isPermaLink="true">https://speechtechjobs.com/blog/gong-vs-chorus-engineer-comparison-2026</guid>
       <pubDate>Sun, 18 Jan 2026 12:00:00 +0000</pubDate>
-      <description>Gong vs Chorus for speech and ML engineers in 2026: how the two revenue-intelligence companies differ in structure, product and engineering work — and how to get real compensation numbers before you decide.</description>
-      <category>Careers</category>
-    </item>
-
-    <item>
-      <title>Top 14 Speech Analytics Interview Questions &amp; Answers (2026 Guide)</title>
-      <link>https://speechtechjobs.com/blog/speech-analytics-interview-questions-2026</link>
-      <guid isPermaLink="true">https://speechtechjobs.com/blog/speech-analytics-interview-questions-2026</guid>
-      <pubDate>Sun, 18 Jan 2026 12:00:00 +0000</pubDate>
-      <description>Master your Speech Analytics interview at Gong, Chorus, or CallMiner. 50+ real technical questions covering ASR, Diarization, Sentiment Analysis, and System Design.</description>
-      <category>Interview Prep</category>
-    </item>
-
-    <item>
-      <title>Top 10 Speech Analytics Companies Hiring in 2026 | Salaries &amp; Culture</title>
-      <link>https://speechtechjobs.com/blog/top-speech-analytics-companies-hiring-2026</link>
-      <guid isPermaLink="true">https://speechtechjobs.com/blog/top-speech-analytics-companies-hiring-2026</guid>
-      <pubDate>Sun, 18 Jan 2026 12:00:00 +0000</pubDate>
-      <description>The companies hiring speech and ML engineers for conversation intelligence, contact-center analytics and meeting AI in 2026 — what each builds, the roles they open, and where to apply.</description>
+      <description>Gong vs Chorus for speech and ML engineers, updated for 2027: how the two revenue-intelligence companies differ in structure, product and engineering work — and how to get real compensation numbers before you decide.</description>
       <category>Careers</category>
     </item>
 

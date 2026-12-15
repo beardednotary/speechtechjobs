@@ -15,17 +15,28 @@ comments in:
   - the blog guides in BLOG_JOB_TARGETS (an "open roles" mini-list each)
   - every digest's STJ:DIGEST_NAV block (previous/next week links)
   - every older digest's STJ:DIGEST_LATEST banner (points to the newest issue)
+  - speech-ai-jobs-europe.html (open roles in Europe and the UK: data/jobs-archive.json
+    active roles plus the last two digests)
+  - speech-ai-internships.html (internships and early-career roles from the last
+    INTERN_DIGEST_WEEKS of digests plus the archive)
+
+data/jobs-archive.json is written by fetch_jobs.py and is gitignored, so run
+fetch_jobs.py first on a fresh checkout. Without it the Europe page falls back to
+the last two digests only.
 
 Nothing here touches the digest posts themselves — those are still written
 by hand from templates/digest-template.html.
 """
 import html
+import json
 import re
 import pathlib
-from datetime import datetime
+from datetime import datetime, timedelta
 
 REPO = pathlib.Path(__file__).parent
 BLOG = REPO / "blog"
+ARCHIVE = REPO / "data" / "jobs-archive.json"
+INTERN_DIGEST_WEEKS = 8     # internships stay open for months; look back this far in the digests
 
 DIGEST_RE = re.compile(r"^who-is-hiring-speech-ai-(\d{4})-(\d{2})-(\d{2})\.html$")
 DIGESTS_TO_USE = 2          # how many recent weekly digests to pull roles from
@@ -40,6 +51,8 @@ BLOG_JOB_TARGETS = {
     "speech-recognition-engineer-salary-2026": "general",
     "what-is-kaldi-complete-guide-2026": "open-source-asr-jobs",
     "speech-tech-conferences-2026": "asr-research-jobs",
+    "speech-tech-conferences-2027": "asr-research-jobs",
+    "interspeech-2027": "asr-research-jobs",
     "asr-benchmarks-2026": "general",
     "icassp-2027": "asr-research-jobs",
     "is-kaldi-still-used-2026": "open-source-asr-jobs",
@@ -237,6 +250,267 @@ def replace_marker_by_slug(text, name, slug, new_inner, path_for_error):
     return new_text
 
 
+# ---------------------------------------------------------------------------
+# Europe and internships pages
+# ---------------------------------------------------------------------------
+
+# (country, pattern). Order matters only for the order countries are listed in
+# when a role names several. Bare "Cambridge" is left out on purpose: Apple's
+# "Cambridge" roles are in Massachusetts.
+EU_COUNTRIES = [
+    ("United Kingdom", r"United Kingdom|\bUK\b|England|Scotland|\bGBR\b|London|Edinburgh|Manchester|Bristol|Cambridge, (?:England|UK)"),
+    ("Germany", r"Germany|Berlin|Munich|München|Aachen|Hamburg|Frankfurt|Cologne"),
+    ("France", r"France|Paris|Grenoble|Lyon"),
+    ("Spain", r"Spain|Barcelona|Madrid"),
+    ("Switzerland", r"Switzerland|Zurich|Zürich|Geneva|Lausanne"),
+    ("Netherlands", r"Netherlands|Amsterdam|Eindhoven"),
+    ("Poland", r"Poland|Warsaw|Krak[oó]w|Gda[nń]sk|Wroc[lł]aw"),
+    ("Ireland", r"Ireland|Dublin"),
+    ("Sweden", r"Sweden|Stockholm"),
+    ("Denmark", r"Denmark|Copenhagen"),
+    ("Norway", r"Norway|Oslo"),
+    ("Finland", r"Finland|Helsinki"),
+    ("Italy", r"Italy|Milan|Rome|Turin"),
+    ("Portugal", r"Portugal|Lisbon|Porto"),
+    ("Belgium", r"Belgium|Brussels"),
+    ("Austria", r"Austria|Vienna"),
+    ("Czech Republic", r"Czech|Prague|Brno"),
+    ("Bulgaria", r"Bulgaria|Sofia"),
+    ("Romania", r"Romania|Bucharest|Cluj"),
+    ("Greece", r"Greece|Athens"),
+    ("Estonia", r"Estonia|Tallinn"),
+]
+EU_REMOTE = re.compile(r"\bEMEA\b|\bEurope\b|\bEU\b", re.I)
+EARLY_CAREER = re.compile(
+    r"\bintern(?:ship)?s?\b|\bgraduate\b|new grad|\bstudents?\b|apprentice|early[- ]career"
+    r"|\bjunior\b|\bjr\.?\s|entry[- ]level|working student|residency",
+    re.I,
+)
+
+
+def plain(s):
+    return html.unescape(re.sub(r"<[^>]+>", " ", s or "")).strip()
+
+
+def load_archive_active():
+    if not ARCHIVE.exists():
+        return []
+    data = json.loads(ARCHIVE.read_text(encoding="utf-8"))
+    return [r for r in data.values() if r.get("active")]
+
+
+def eu_countries(text):
+    found = []
+    for country, pat in EU_COUNTRIES:
+        if re.search(pat, text) and country not in found:
+            found.append(country)
+    if not found and EU_REMOTE.search(text):
+        found.append("Remote in Europe")
+    return found
+
+
+def parse_day(s):
+    try:
+        return datetime.strptime(s[:10], "%Y-%m-%d")
+    except (TypeError, ValueError):
+        return None
+
+
+def archive_role(r):
+    locs = r.get("locations") or [r.get("location", "")]
+    loc = "; ".join(l for l in locs if l) or r.get("location", "")
+    pay = r.get("pay") or "compensation not listed"
+    return {
+        "title": html.escape(r["title"]),
+        "company": html.escape(r["company"]),
+        "meta": f"&middot; {html.escape(loc)} &middot; {html.escape(pay)}",
+        "note": "",
+        "url": r["url"],
+        "posted": parse_day(r.get("posted")),
+        "digest": None,
+        "loc_text": " ".join(locs),
+        "has_pay": bool(r.get("pay")),
+        "archive_title": html.escape(r["title"]),
+    }
+
+
+def digest_role(r):
+    meta_text = plain(r["meta"])
+    return {
+        "title": r["title"],
+        "company": r["company"],
+        "meta": r["meta"],
+        "note": r["note"],
+        "url": r["url"],
+        "posted": None,
+        "digest": r,
+        "loc_text": meta_text,
+        "has_pay": "not listed" not in meta_text and any(c in meta_text for c in "$£€₹"),
+    }
+
+
+def merge_sources(archive_roles, digest_roles):
+    """One entry per posting URL. Digest entries carry the hand-written note; the
+    archive supplies the real posting date and confirms the role is still open."""
+    by_url = {}
+    for r in archive_roles:
+        by_url[r["url"]] = r
+    for r in digest_roles:
+        if r["url"] in by_url:
+            a = by_url[r["url"]]
+            r = dict(r, posted=a["posted"], loc_text=r["loc_text"] + " " + a["loc_text"],
+                     archive_title=a["title"])
+        by_url[r["url"]] = r
+    return list(by_url.values())
+
+
+def group_variants(roles):
+    """Collapse one company's near-identical postings that differ only by a
+    parenthetical, e.g. Apple's 'Language Engineer (Danish), Global Siri'."""
+    groups, order = {}, []
+    for r in roles:
+        key = (r["company"], re.sub(r"\s*\([^)]*\)", "", r["title"]).strip())
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(r)
+    out = []
+    for key in order:
+        members = groups[key]
+        if len(members) == 1:
+            out.append(members[0])
+            continue
+        first = dict(members[0])
+        first["title"] = f"{key[1]} ({len(members)} postings)"
+        first["variants"] = []
+        for m in members:
+            mm = re.search(r"\(([^)]*)\)", m.get("archive_title") or m["title"])
+            first["variants"].append((mm.group(1) if mm else m["title"], m["url"]))
+        first["note"] = ""
+        out.append(first)
+    return out
+
+
+def posted_label(role, today):
+    p = role.get("posted")
+    if not p:
+        if role.get("digest"):
+            d = role["digest"]["ddate"]
+            return f'In the {d.strftime("%b")} {d.day} digest'
+        return ""
+    if p.year != today.year:
+        return f'Posted {p.strftime("%b")} {p.day}, {p.year}'
+    return f'Posted {p.strftime("%b")} {p.day}'
+
+
+CARD_STYLE = ("display:block;background:#fff;border:1px solid var(--border);border-radius:8px;"
+              "padding:18px 22px;margin-bottom:12px;text-decoration:none;color:var(--fg);")
+
+
+def render_page_card(role, today):
+    label = posted_label(role, today)
+    label_html = f'<span style="font-size:12px;color:var(--muted);white-space:nowrap;">{label}</span>' if label else ""
+    head = (
+        f'<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;">'
+        f'<span style="font-size:16px;font-weight:600;">{role["title"]}</span>{label_html}</div>'
+        f'<div style="font-size:14px;color:var(--muted);margin-top:2px;">{role["company"]} {role["meta"]}</div>'
+    )
+    note = truncate(role["note"], 320) if role.get("note") else ""
+    note_html = f'<div style="font-size:13px;color:var(--fg);margin-top:8px;">{note}</div>' if note else ""
+    if role.get("variants"):
+        links = " &middot; ".join(
+            f'<a href="{u}" target="_blank" rel="noopener" style="color:var(--accent);">{html.escape(html.unescape(v))}</a>'
+            for v, u in role["variants"]
+        )
+        return (f'<div style="{CARD_STYLE}">{head}'
+                f'<div style="font-size:13px;margin-top:10px;">One posting per variant: {links}</div></div>')
+    return (
+        f'<a href="{role["url"]}" target="_blank" rel="noopener" style="{CARD_STYLE}">{head}{note_html}'
+        f'<div style="font-size:12px;color:var(--accent);font-weight:600;margin-top:10px;">View posting &rarr;</div></a>'
+    )
+
+
+def sort_key(role):
+    d = role.get("posted") or (role["digest"]["ddate"] if role.get("digest") else datetime(2000, 1, 1))
+    return d
+
+
+def build_europe(pool, today):
+    archive = [archive_role(r) for r in load_archive_active()]
+    roles = merge_sources(archive, [digest_role(r) for r in pool])
+    by_country = {}
+    for r in roles:
+        countries = eu_countries(r["loc_text"])
+        if not countries:
+            continue
+        r["countries"] = countries
+        bucket = countries[0] if len(countries) == 1 else "Several countries or remote"
+        by_country.setdefault(bucket, []).append(r)
+
+    total = sum(len(v) for v in by_country.values())
+    companies = {}
+    for v in by_country.values():
+        for r in v:
+            c = plain(r["company"])
+            companies[c] = companies.get(c, 0) + 1
+    with_pay = sum(1 for v in by_country.values() for r in v if r["has_pay"])
+
+    def country_order(item):
+        name, rs = item
+        return (name == "Several countries or remote", -len(rs), name)
+
+    parts = []
+    for name, rs in sorted(by_country.items(), key=country_order):
+        rs = group_variants(sorted(rs, key=sort_key, reverse=True))
+        n = sum(len(r.get("variants") or [1]) for r in rs)
+        parts.append(f'<h3 style="font-size:19px;font-weight:600;margin:28px 0 12px;">{html.escape(name)} '
+                     f'<span style="color:var(--muted);font-weight:400;font-size:15px;">({n})</span></h3>')
+        parts.extend(render_page_card(r, today) for r in rs)
+
+    top = sorted(companies.items(), key=lambda kv: (-kv[1], kv[0]))
+    top_txt = ", ".join(f"{html.escape(c)} ({n})" for c, n in top[:6])
+    biggest = sorted(by_country.items(), key=lambda kv: -len(kv[1]))
+    country_txt = ", ".join(f"{html.escape(c)} {len(v)}" for c, v in biggest[:4])
+    summary = (
+        f'<strong>{total} open speech AI roles in Europe and the UK</strong> at {len(companies)} companies, '
+        f'updated {today.strftime("%B")} {today.day}, {today.year}. Most are in: {country_txt}. '
+        f'Hiring the most: {top_txt}. Only {with_pay} of the {total} list pay in the posting.'
+    )
+    return summary, "\n".join(parts), total
+
+
+def build_internships(digests, today):
+    cutoff = today - timedelta(weeks=INTERN_DIGEST_WEEKS)
+    digest_roles = []
+    for ddate, path in digests:
+        if ddate < cutoff:
+            break
+        _, _, roles = parse_digest(ddate, path)
+        digest_roles.extend(r for r in roles if EARLY_CAREER.search(plain(r["title"])))
+    # Newest digest wins when a role was featured twice.
+    seen, unique = set(), []
+    for r in digest_roles:
+        if r["url"] not in seen:
+            seen.add(r["url"])
+            unique.append(digest_role(r))
+    archive = [archive_role(r) for r in load_archive_active() if EARLY_CAREER.search(r["title"])]
+    archive = [a for a in archive if a["url"] not in seen]
+    roles = sorted(unique, key=sort_key, reverse=True) + sorted(archive, key=sort_key, reverse=True)
+    companies = sorted({plain(r["company"]) for r in roles})
+    body = "\n".join(render_page_card(r, today) for r in roles)
+    if roles:
+        summary = (
+            f'<strong>{len(roles)} internship and early-career role{"s" if len(roles) != 1 else ""}</strong> '
+            f'from our digests in the last {INTERN_DIGEST_WEEKS} weeks, at {html.escape(", ".join(companies))}. '
+            f'Updated {today.strftime("%B")} {today.day}, {today.year}. Roles from older digests may have '
+            f'closed, so check the posting before you apply.'
+        )
+    else:
+        summary = ('<strong>No internships in the last few digests.</strong> They come in waves, '
+                   'mostly from October to January. Subscribe below to get the next ones.')
+    return summary, body, len(roles)
+
+
 def main():
     digests = find_digests()
     if not digests:
@@ -322,6 +596,21 @@ def main():
         s = replace_marker_by_slug(s, "BLOG_JOBS", slug, "\n" + inner + "\n", path)
         path.write_text(s, encoding="utf-8")
         print(f"{path.name}: {len(roles)} roles listed")
+
+    # ---- Europe and internships pages ----
+    for page, builder, prefix in (
+        ("speech-ai-jobs-europe.html", lambda: build_europe(pool, latest_date), "EUROPE"),
+        ("speech-ai-internships.html", lambda: build_internships(digests, latest_date), "INTERN"),
+    ):
+        path = REPO / page
+        if not path.exists():
+            continue
+        summary, body, n = builder()
+        s = path.read_text(encoding="utf-8")
+        s = replace_marker(s, f"{prefix}_SUMMARY", summary, path)
+        s = replace_marker(s, f"{prefix}_JOBS", "\n" + body + "\n", path)
+        path.write_text(s, encoding="utf-8")
+        print(f"{page}: {n} roles listed")
 
     # ---- digest prev/next nav ----
     chrono = list(reversed(digests))

@@ -104,7 +104,7 @@ def main():
     content = f"""
     <section class="section">
         <div class="container">
-            <h1>Speech AI salaries 2026: pay ranges from live job postings</h1>
+            <h1>Speech AI salaries {today.year}: pay ranges from live job postings</h1>
             <p class="sal-updated">Updated {updated} from <strong>{len(rows)} open roles</strong> at
             <strong>{len(companies)} speech and voice AI companies</strong> that publish pay ranges.</p>
             <p>These are the base salary ranges employers state in their own job postings: ASR,
@@ -151,7 +151,7 @@ def main():
     </section>
 """
     shell = (REPO / "jobs.html").read_text(encoding="utf-8")
-    title = "Speech AI Salaries 2026: Pay Ranges From Live Job Postings | SpeechTechJobs"
+    title = f"Speech AI Salaries {today.year}: Pay Ranges From Live Job Postings | SpeechTechJobs"
     desc = (f"Real pay ranges from {len(rows)} open speech and voice AI roles at {len(companies)} companies: "
             f"ASR, TTS, voice agents and audio ML. Median posted midpoint {k(overall_mid)}. Updated {updated}.")
     s = re.sub(r"<title>.*?</title>", f"<title>{html.escape(title)}</title>", shell, count=1, flags=re.S)

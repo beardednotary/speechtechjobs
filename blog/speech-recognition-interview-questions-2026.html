@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>31 ASR Interview Questions, Answered (2026 Prep Guide)</title>
+    <title>31 ASR Interview Questions, Answered (2027 Prep Guide)</title>
     <meta name="description" content="Thirty-one real speech-recognition interview questions with answers: core concepts, coding, system design, diarization, and production deployment.">
 
     <meta property="og:type" content="article">
-    <meta property="og:title" content="31 ASR Interview Questions, Answered (2026 Prep Guide)">
+    <meta property="og:title" content="31 ASR Interview Questions, Answered (2027 Prep Guide)">
     <meta property="og:description" content="Thirty-one real speech-recognition interview questions with answers: core concepts, coding, system design, diarization, and production deployment.">
     <meta property="og:url" content="https://speechtechjobs.com/blog/speech-recognition-interview-questions-2026">
     <meta property="og:image" content="https://speechtechjobs.com/og-default.png">
@@ -333,9 +333,9 @@
 
     <div class="container">
         <article>
-            <div class="article-meta">Last updated: January 15, 2026 • 16 min read</div>
-            
-            <h1>Speech Recognition Engineer Interview Questions: Complete Prep Guide 2026</h1>
+            <div class="article-meta">Updated December 15, 2026 • 16 min read</div>
+
+            <h1>Speech Recognition Engineer Interview Questions: Complete Prep Guide 2027</h1>
             
             
             <p>So you landed an interview for a speech recognition engineering role. Congrats! Now comes the hard part: actually passing it.</p>
@@ -457,7 +457,7 @@
                         <li>Start with K=beam_width empty hypotheses</li>
                         <li>For each hypothesis, generate all possible next tokens</li>
                         <li>Score each extension (usually log probability)</li>
-                        <li>Keep only the top K scored complete hypotheses</li>
+                        <li>Keep only the top K scored partial hypotheses</li>
                         <li>Repeat until end-of-sequence or max length</li>
                     </ol>
                     <p><strong>Tradeoffs:</strong></p>
@@ -478,10 +478,10 @@
                     <ol>
                         <li>Take raw audio waveform</li>
                         <li>Apply Short-Time Fourier Transform (STFT) to get spectrogram</li>
-                        <li>Convert frequency axis to mel scale (logarithmic)</li>
+                        <li>Convert frequency axis to mel scale (roughly linear below 1 kHz, logarithmic above)</li>
                         <li>Often apply logarithm to amplitudes</li>
                     </ol>
-                    <p><strong>Why mel scale?</strong> Humans perceive pitch logarithmically—doubling from 100Hz to 200Hz sounds like the same "distance" as 1000Hz to 2000Hz. Mel scale captures this.</p>
+                    <p><strong>Why mel scale?</strong> Human pitch perception is roughly linear at low frequencies and roughly logarithmic above about 1 kHz: a 100Hz step sounds much bigger at 1000Hz than at 8000Hz. The mel scale models this, so mel filterbanks spend more resolution on low frequencies, where speech carries most of its information.</p>
                     <p><strong>Why use them?</strong> Better than raw audio (too high-dimensional) or linear spectrograms (don't match human perception).</p>
                 </div>
             </div>
@@ -783,7 +783,7 @@ print(f"Feature shape: {features.shape}")  # (80, T)
 
             <h2 id="architectures">Modern Architectures: Whisper, Conformer, RNN-T</h2>
 
-            <p>These come up constantly in 2026 interviews because they are what teams actually ship. Interviewers use them to separate people who have read the papers from people who have deployed the models.</p>
+            <p>These come up constantly in current interviews because they are what teams actually ship. Interviewers use them to separate people who have read the papers from people who have deployed the models.</p>
 
             <div class="qa-block">
                 <div class="question">13. How does Whisper differ architecturally from a CTC model like Wav2Vec 2.0? <span class="difficulty medium">Medium</span></div>
@@ -817,7 +817,7 @@ print(f"Feature shape: {features.shape}")  # (80, T)
                 <div class="answer">
                     <p><strong>Answer:</strong> A Conformer is a convolution-augmented Transformer block, usually arranged macaron-style: feed-forward, multi-head self-attention, convolution module, feed-forward, layer norm.</p>
                     <p><strong>The intuition:</strong> speech needs two kinds of context at once. Self-attention captures long-range global structure such as sentence-level context and speaker characteristics. Convolution captures local structure such as formant transitions and phone boundaries. Pure Transformers modeled the first well and the second poorly.</p>
-                    <p><strong>Why it matters practically:</strong> Conformer became the default encoder across NeMo, ESPnet and icefall, so "which encoder are you using" usually has the answer "a Conformer variant" in 2026.</p>
+                    <p><strong>Why it matters practically:</strong> Conformer became the default encoder across NeMo, ESPnet and icefall, so "which encoder are you using" usually has the answer "a Conformer variant."</p>
                 </div>
             </div>
 
@@ -1182,7 +1182,7 @@ print(f"Feature shape: {features.shape}")  # (80, T)
 
             <hr style="border: none; border-top: 1px solid var(--border); margin: 48px 0;">
 
-            <p style="font-size: 13px; color: var(--muted);"><em>Last updated: January 15, 2026. A working list of questions that recur in ASR and speech-ML interviews &mdash; your actual interview will vary.</em></p>
+            <p style="font-size: 13px; color: var(--muted);"><em>Updated December 15, 2026. A working list of questions that recur in ASR and speech-ML interviews &mdash; your actual interview will vary.</em></p>
             <div style="background:#171717; color:#fff; padding:40px; border-radius:8px; margin:40px 0; text-align:center;">
                 <h3 style="font-size:24px; margin:0 0 12px;">Get the weekly Speech AI jobs digest</h3>
                 <p style="font-size:16px; opacity:.9; margin:0 0 12px;">New ASR, TTS, voice-AI and speech-analytics roles from ~30 companies, plus salary and hiring notes. One email a week, free.</p>
