@@ -5,6 +5,8 @@ this week's digest candidates.
 
     python fetch_jobs.py              # fetch, update archive, write candidates
     python fetch_jobs.py --days 14    # widen the "recent" window (default 10)
+    python fetch_jobs.py --import-workday [DIR] [--date YYYY-MM-DD]
+                                      # add Workday roles fetched by hand (below)
 
 Boards live in data/boards.json. Two kinds:
   - full boards (greenhouse, lever, ashby): every posting is listed, then
@@ -17,6 +19,20 @@ Boards live in data/boards.json. Two kinds:
     time with pauses because Workday rate-limits (HTTP 429). A board that fails
     is reported and its roles are not marked closed.
 Microsoft and Qualcomm block scripted access and are still checked by hand.
+
+Workday by hand: when Workday rate-limits the run, the skipped tenants are
+fetched by hand with curl, and --import-workday puts those roles in the archive
+with the same parsing and rules as a normal run. Save the responses in
+data/candidates/workday-YYYY-MM-DD/ (the default DIR, dated like the fetch run):
+  search, one file per query in boards.json, named TENANT__search__QUERY.json:
+    curl -s -X POST https://HOST.myworkdayjobs.com/wday/cxs/TENANT/SITE/jobs \
+      -H "Content-Type: application/json" \
+      -d '{"searchText":"speech","limit":20,"offset":0,"appliedFacets":{}}' \
+      -o data/candidates/workday-YYYY-MM-DD/TENANT__search__speech.json
+  detail, for roles without stored details, named TENANT__job__ID.json. The import prints the
+  exact curl line for each one still missing; fetch them and rerun.
+A tenant counts only when all of its query files are present; its archived
+roles that are no longer listed are then marked closed. Rerunning is safe.
 
 Outputs:
   data/jobs-archive.json            every matching role ever seen, with
@@ -276,22 +292,26 @@ def workday_posted(text):
     return (date.today() - timedelta(days=days)).isoformat()
 
 
-def search_workday(board):
+def search_workday(board, get=None):
+    """get(url, body) -> parsed JSON. Default: live HTTP. --import-workday passes a reader of saved files."""
     host, tenant, site = board["token"].split("/")
     base = f"https://{host}.myworkdayjobs.com"
     api = f"{base}/wday/cxs/{tenant}/{site}"
+    live = get is None
+    get = get or (lambda url, body=None: http_json(url, body)[0])
+    pause = WORKDAY_PAUSE if live else 0
     with WORKDAY_LOCK:
-        if WORKDAY_BLOCKED:
+        if live and WORKDAY_BLOCKED:
             raise RuntimeError("skipped: Workday rate-limited an earlier tenant this run (try again later)")
         hits, n_all = {}, 0
         for q in board["queries"]:
             try:
-                d, _ = http_json(f"{api}/jobs", {"searchText": q, "limit": 20, "offset": 0, "appliedFacets": {}})
+                d = get(f"{api}/jobs", {"searchText": q, "limit": 20, "offset": 0, "appliedFacets": {}})
             except urllib.error.HTTPError as e:
                 if e.code == 429:  # rate limit / bot challenge: back off for the whole run
                     WORKDAY_BLOCKED.append(board["company"])
                 raise
-            time.sleep(WORKDAY_PAUSE)
+            time.sleep(pause)
             n_all = max(n_all, d.get("total") or 0)
             for r in d.get("jobPostings") or []:
                 if title_match(board, r.get("title", "")):
@@ -301,9 +321,9 @@ def search_workday(board):
             job = dict(ext_id=path.rsplit("_", 1)[-1], title=r["title"].strip(), url=f"{base}/{site}{path}",
                        location=r.get("locationsText", ""), remote=bool(re.search(r"remote", r.get("locationsText", ""), re.I)),
                        posted=workday_posted(r.get("postedOn")), pay="", desc="", detailed=False)
-            if not WORKDAY_BLOCKED and not from_archive(board, job):
+            if not (live and WORKDAY_BLOCKED) and not from_archive(board, job):
                 try:
-                    d, _ = http_json(f"{api}{path}")
+                    d = get(f"{api}{path}")
                     info = d.get("jobPostingInfo") or {}
                     job["desc"] = strip_html(info.get("jobDescription"))
                     job["pay"] = find_pay(job["desc"])
@@ -317,7 +337,7 @@ def search_workday(board):
                         WORKDAY_BLOCKED.append(board["company"])
                 except Exception:
                     pass
-                time.sleep(WORKDAY_PAUSE)
+                time.sleep(pause)
             jobs.append(job)
     return jobs, n_all
 
@@ -433,10 +453,86 @@ def li(job):
     )
 
 
+def archive_record(b, j, prev, today):
+    return {
+        "company": b["company"], "ats": b["ats"], "board": b["token"], "ext_id": j["ext_id"],
+        "title": j["title"], "url": j["url"], "location": j["location"],
+        "locations": j["locations"], "remote": j["remote"], "pay": j["pay"], "posted": j["posted"],
+        "section": section_for(j["title"]), "detailed": j.get("detailed", True),
+        "first_seen": prev.get("first_seen", today), "last_seen": today,
+        "active": True, "closed_on": None,
+    }
+
+
+def import_workday(folder, today):
+    """Merge hand-fetched Workday responses (see the docstring) into the archive."""
+    folder = pathlib.Path(folder or CANDIDATES / f"workday-{today}")
+    if not folder.is_dir():
+        raise SystemExit(f"No folder {folder}. Save the curl responses there first (see fetch_jobs.py docstring).")
+    boards = [b for b in json.loads((DATA / "boards.json").read_text(encoding="utf-8"))["boards"]
+              if b["ats"] == "workday"]
+    archive = json.loads(ARCHIVE.read_text(encoding="utf-8")) if ARCHIVE.exists() else {}
+    KNOWN.update(archive)
+    hrefs, blob = featured_index()
+    new_jobs, curls, done = [], [], 0
+    for b in boards:
+        host, tenant, site = b["token"].split("/")
+        if not list(folder.glob(f"{tenant}__search__*.json")):
+            continue
+        missing_q = [q for q in b["queries"] if not (folder / f"{tenant}__search__{slug(q)}.json").exists()]
+        if missing_q:
+            print(f"  SKIPPED {b['company']}: no search file for {', '.join(missing_q)}; nothing changed for it")
+            continue
+
+        def get(url, body=None, tenant=tenant):
+            if body is not None:
+                f = folder / f"{tenant}__search__{slug(body['searchText'])}.json"
+            else:
+                f = folder / f"{tenant}__job__{url.rsplit('_', 1)[-1]}.json"
+                if not f.exists():
+                    curls.append(f'curl -s "{url}" -o "{f.as_posix()}"')
+            return json.loads(f.read_text(encoding="utf-8"))  # missing detail: role kept without one
+
+        jobs = merge_cities(search_workday(b, get=get)[0])
+        prefix = f"workday:{b['token']}:"
+        board_known = any(k.startswith(prefix) for k in archive)
+        seen = set()
+        for j in jobs:
+            key = prefix + slug(j["title"])
+            seen.add(key)
+            prev = archive.get(key, {})
+            archive[key] = archive_record(b, j, prev, today)
+            j["company"], j["first_seen"] = b["company"], archive[key]["first_seen"]
+            if j["first_seen"] == today and not already_featured(j, hrefs, blob):
+                new_jobs.append(j)
+        closed = 0
+        for key, rec in archive.items():
+            if key.startswith(prefix) and rec.get("active") and key not in seen:
+                rec["active"], rec["closed_on"] = False, today
+                closed += 1
+        done += 1
+        print(f"  {b['company']:22} {len(jobs):3} speech roles, {closed} closed"
+              + ("" if board_known else "  (first time in the archive: its roles count as already open)"))
+
+    ARCHIVE.write_text(json.dumps(dict(sorted(archive.items())), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    out = CANDIDATES / f"{today}-workday.html"
+    out.write_text(f"<!-- Workday roles imported {today}, first seen this run and never featured: {len(new_jobs)} -->\n"
+                   "                <ul>\n" + "".join(li(j) for j in new_jobs) + "                </ul>\n", encoding="utf-8")
+    print(f"Imported {done} Workday tenant(s) from {folder}. New roles: {len(new_jobs)} -> {out.as_posix()}")
+    if curls:
+        print(f"{len(curls)} role(s) have no detail file or stored details (no pay or posting date). Fetch them, then rerun:")
+        print("\n".join(curls))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=10, help="'recent' window for candidates")
+    ap.add_argument("--import-workday", nargs="?", const="", metavar="DIR",
+                    help="merge hand-fetched Workday responses (default DIR data/candidates/workday-DATE)")
+    ap.add_argument("--date", help="run date for --import-workday (default today; use the fetch run's date)")
     args = ap.parse_args()
+    if args.import_workday is not None:
+        return import_workday(args.import_workday or None, args.date or date.today().isoformat())
     today = date.today().isoformat()
     since = (date.today() - timedelta(days=args.days)).isoformat()
 
@@ -461,14 +557,7 @@ def main():
                 key = f"{b['ats']}:{b['token']}:{slug(j['title'])}"
                 seen.add(key)
                 prev = archive.get(key, {})
-                archive[key] = {
-                    "company": b["company"], "ats": b["ats"], "board": b["token"], "ext_id": j["ext_id"],
-                    "title": j["title"], "url": j["url"], "location": j["location"],
-                    "locations": j["locations"], "remote": j["remote"], "pay": j["pay"], "posted": j["posted"],
-                    "section": section_for(j["title"]), "detailed": j.get("detailed", True),
-                    "first_seen": prev.get("first_seen", today), "last_seen": today,
-                    "active": True, "closed_on": None,
-                }
+                archive[key] = archive_record(b, j, prev, today)
                 j["company"], j["first_seen"] = b["company"], archive[key]["first_seen"]
                 board_known = f"{b['ats']}:{b['token']}" in known_boards
                 if (j["posted"] and j["posted"] >= since) or (board_known and not prev):
